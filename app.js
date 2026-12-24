@@ -203,20 +203,33 @@
       contents: [{ role: 'user', parts: [{ text: 'Target language: ' + aiTargetName(tl) + '\nSpeak this sentence:' + '\n' + text }] }],
       generationConfig: { temperature: 0.2, topP: 0.9, maxOutputTokens: 400 }
     };
-    return fetchTimeout(url, {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 15000);
+    return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': ai.key },
-      body: JSON.stringify(body)
-    }, 15000).then(function (r) { return r.json(); }).then(function (j) {
+      body: JSON.stringify(body),
+      signal: ctrl.signal
+    }).then(function (r) {
+      clearTimeout(timer);
+      return r.text().then(function (t) {
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) { /* not json */ }
+        return { ok: r.ok, status: r.status, json: j };
+      });
+    }).then(function (res) {
+      var j = res.json;
       if (j && j.error) {
-        var err = new Error(j.error.status || 'api error');
+        // Google's own wording is what the user needs to see, e.g. "API key not valid".
+        var err = new Error(j.error.message || ('HTTP ' + res.status));
         err.code = j.error.code;
         throw err;
       }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       var c = j && j.candidates && j.candidates[0];
       var out = c && c.content && c.content.parts ? c.content.parts.map(function (p) { return p.text || ''; }).join('') : '';
       out = stripWrapper(out);
-      if (!out) throw new Error('empty');
+      if (!out) throw new Error('empty answer' + (c && c.finishReason ? ' (' + c.finishReason + ')' : ''));
       return { text: out, detected: guessLang(text) };
     }).catch(function (err) {
       ai.lastError = (err && err.message) || 'error';
@@ -1019,6 +1032,18 @@
     if (m && document.activeElement !== m) m.value = ai.model;
   }
 
+  function setAiState(text, kind) {
+    var el = $('aiSaveState');
+    if (!el) return;
+    if (!text) {
+      el.className = 'ai-state hidden';
+      el.textContent = '';
+      return;
+    }
+    el.className = 'ai-state' + (kind ? ' ' + kind : '');
+    el.textContent = text;
+  }
+
   function runSamples() {
     if (!ai.key) { toast('Add a key first.', 2600); return; }
     var box = $('sampleOut');
@@ -1081,19 +1106,23 @@
 
     $('aiSave').addEventListener('click', function () {
       var v = $('aiKey').value.trim();
-      if (!v) { toast('Paste a key first.', 2600); return; }
+      if (!v) { setAiState('Paste a key in the box first.', 'bad'); toast('Paste a key first.', 2600); return; }
       ai.key = v;
       ai.lastError = '';
       saveAI();
       $('aiKey').value = '';
       renderAI();
+      setAiState('Saved. Checking the key with Google…', 'pending');
       toast('Checking the key…', 2200);
       gemini('مرحبا، إزيك؟', 'auto', 'zh-CN').then(function (r) {
         ai.lastError = '';
         renderAI();
+        setAiState('Saved and working. Gemini answered: ' + r.text, 'ok');
         toast('Colloquial engine on: ' + r.text, 4200);
       }).catch(function (e) {
         renderAI();
+        setAiState('Saved, but Google rejected it: ' + ((e && e.message) || 'unknown error') +
+          '. Check the key at aistudio.google.com/apikey and paste it again.', 'bad');
         toast('Key saved, but the test call failed: ' + ((e && e.message) || 'error'), 6000);
       });
     });
@@ -1102,6 +1131,7 @@
       ai.lastError = '';
       saveAI();
       renderAI();
+      setAiState('Key removed. Google Translate is used.', 'pending');
       toast('Key removed. Google Translate is used.', 3000);
     });
     $('aiShow').addEventListener('click', function () {
