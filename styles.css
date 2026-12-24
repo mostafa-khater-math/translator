@@ -316,7 +316,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .toast{
   position:fixed;left:50%;bottom:calc(190px + var(--safe-b));transform:translateX(-50%);pointer-events:none;
   background:rgba(20,28,51,.98);border:1px solid var(--line-2);color:var(--text);
-  padding:10px 14px;border-radius:13px;font-size:13.5px;line-height:1.4;z-index:40;max-width:76vw;text-align:center;
+  padding:10px 14px;border-radius:13px;font-size:13.5px;line-height:1.4;z-index:80;max-width:76vw;text-align:center;
   box-shadow:var(--shadow);
   animation:rise .2s ease both;
 }
@@ -334,3 +334,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
 }
+
+.ai-state{
+  margin-top:10px;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45;
+  border:1px solid var(--line-2);background:rgba(255,255,255,.05);color:#dfe7ff;
+  animation:rise .18s ease both;
+}
+.ai-state.pending{color:#cfd8f0}
+.ai-state.ok{border-color:rgba(45,212,191,.5);background:rgba(45,212,191,.12);color:#d7fff8}
+.ai-state.bad{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.12);color:#ffd9d9}
