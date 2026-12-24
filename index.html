@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mutarjim · مترجم · 翻译</title>
+<meta name="description" content="Two-way speech translator: Arabic/English and Chinese, face to face.">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mutarjim">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-text">
+        <div class="title">Mutarjim</div>
+        <div class="sub" id="statusLine">مترجم · 翻译</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="seg" id="langSeg" role="group" aria-label="My language">
+        <button type="button" data-lang="ar" class="on">عربي</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <button type="button" class="icon-btn" id="speakToggle" aria-pressed="true" title="Speak answers aloud">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 9v6h3.2L12 19V5L7.2 9H4z" fill="currentColor"/><path d="M15.5 8.6a5 5 0 010 6.8M18.2 6a8.6 8.6 0 010 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="menuBtn" title="Menu" aria-label="Menu">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="banner hidden" id="banner"></div>
+
+  <main class="feed" id="feed" aria-live="polite">
+    <section class="intro" id="intro">
+      <h1 class="intro-h">Two-way interpreter</h1>
+      <p class="intro-p">Tap a microphone and speak. The translation appears in large text and is spoken aloud.</p>
+      <ul class="intro-list">
+        <li><span class="dot mine"></span>Left button: you speak Arabic or English → 中文</li>
+        <li><span class="dot theirs"></span>Right button: they speak Chinese → your language</li>
+        <li><span class="dot"></span>Tap any translation to show it full screen</li>
+      </ul>
+    </section>
+  </main>
+
+  <div class="live hidden" id="live">
+    <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="live-text" id="liveText">Listening…</div>
+    <button type="button" class="live-stop" id="liveStop">Stop</button>
+  </div>
+
+  <footer class="dock">
+    <button type="button" class="mic mine" id="micMine">
+      <span class="mic-glyph" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      <span class="mic-main">أتكلم · I speak</span>
+      <span class="mic-sub" id="micMineSub">العربية → 中文</span>
+    </button>
+
+    <button type="button" class="mic theirs" id="micTheirs">
+      <span class="mic-glyph" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      <span class="mic-main">说中文</span>
+      <span class="mic-sub" id="micTheirsSub">中文 → العربية</span>
+    </button>
+
+    <button type="button" class="type-btn" id="typeBtn" title="Type instead" aria-label="Type instead">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M9.5 13.5h.01M13 13.5h.01M16.5 13.5h.01M8 16.5h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </footer>
+</div>
+
+<!-- Fullscreen translation viewer -->
+<div class="viewer hidden" id="viewer" role="dialog" aria-modal="true">
+  <div class="viewer-inner">
+    <div class="viewer-src" id="viewerSrc"></div>
+    <div class="viewer-dst" id="viewerDst"></div>
+  </div>
+  <div class="viewer-foot">Tap anywhere to close · اضغط للإغلاق · 点击关闭</div>
+</div>
+
+<!-- Typing sheet -->
+<div class="sheet-wrap hidden" id="sheetWrap">
+  <div class="sheet" id="sheet">
+    <div class="sheet-head">
+      <strong>Type instead</strong>
+      <button type="button" class="sheet-x" id="sheetClose" aria-label="Close">✕</button>
+    </div>
+    <p class="sheet-hint" id="sheetHint">Type or use the microphone key on the iPhone keyboard, then press Translate.</p>
+    <textarea id="sheetInput" rows="3" dir="auto" placeholder="اكتب هنا · 在这里输入 · type here"></textarea>
+    <div class="sheet-row">
+      <div class="seg small" id="sheetLang">
+        <button type="button" data-dir="mine" class="on">→ 中文</button>
+        <button type="button" data-dir="theirs" id="sheetLangTheirs">→ العربية</button>
+      </div>
+      <button type="button" class="go" id="sheetGo">Translate</button>
+    </div>
+  </div>
+</div>
+
+<!-- Menu sheet -->
+<div class="sheet-wrap hidden" id="menuWrap">
+  <div class="sheet" id="menuSheet">
+    <div class="sheet-head">
+      <strong>Settings &amp; help</strong>
+      <button type="button" class="sheet-x" id="menuClose" aria-label="Close">✕</button>
+    </div>
+
+    <div class="menu-block">
+      <div class="menu-title">Voices on this device</div>
+      <div id="voiceList" class="voice-list">Checking…</div>
+      <div class="menu-row">
+        <button type="button" class="ghost" id="testZh">Test Chinese voice</button>
+        <button type="button" class="ghost" id="testAr">Test my voice</button>
+      </div>
+    </div>
+
+    <div class="menu-block">
+      <div class="menu-title">Translation engine</div>
+      <div id="engineInfo" class="menu-note">Automatic (Google first, then a backup service).</div>
+    </div>
+
+    <div class="menu-block">
+      <div class="menu-title">If the microphone does not work</div>
+      <ol class="menu-ol">
+        <li>Tap the keyboard button at the bottom right.</li>
+        <li>Tap the microphone key on the iPhone keyboard and speak.</li>
+        <li>Press Translate.</li>
+      </ol>
+      <p class="menu-note">Voice input needs Siri &amp; Dictation switched on in Settings, and the Arabic and Chinese keyboards added.</p>
+    </div>
+
+    <div class="menu-block">
+      <div class="menu-title">Keep it on your Home Screen</div>
+      <p class="menu-note">In Safari: Share → Add to Home Screen.</p>
+    </div>
+
+    <button type="button" class="danger" id="clearAll">Clear conversation</button>
+    <div class="menu-foot">Mutarjim · v1.0</div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
