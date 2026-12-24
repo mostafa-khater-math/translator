@@ -443,7 +443,7 @@
     switch (code) {
       case 'not-allowed':
       case 'service-not-allowed':
-        return 'Microphone blocked. Allow it in Settings, or type instead.';
+        return 'Microphone unavailable or blocked. Allow it in Settings, or type instead.';
       case 'no-speech':
         return 'I did not hear anything. Try again.';
       case 'audio-capture':
