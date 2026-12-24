@@ -149,6 +149,14 @@
     { name: 'MyMemory', fn: mymemory }
   ];
 
+  // A grossly short translation means a clause was dropped (seen once with Google's endpoint).
+  // Retry on the second Google host and keep the longer answer.
+  function looksTruncated(src, out) {
+    var s = String(src || '').replace(/\s+/g, '');
+    var o = String(out || '').replace(/\s+/g, '');
+    return s.length > 40 && o.length < s.length * 0.28;
+  }
+
   function translate(text, sl, tl) {
     var i = 0;
     function attempt() {
@@ -157,6 +165,12 @@
       return e.fn(text, sl, tl).then(function (r) {
         if (!r || !r.text || !r.text.trim()) throw new Error('empty');
         r.engine = e.name;
+        if (e.name === 'Google' && e.fn === gtx && looksTruncated(text, r.text)) {
+          return gtxChrome(text, sl, tl).then(function (r2) {
+            if (r2 && r2.text && r2.text.length > r.text.length) { r2.engine = 'Google'; return r2; }
+            return r;
+          }).catch(function () { return r; });
+        }
         return r;
       }).catch(function () { return attempt(); });
     }
